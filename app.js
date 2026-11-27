@@ -14,10 +14,11 @@ const ROLES = {
   explorador: {nombre: 'Shisui', puesto: 'Explorador', modelo: 'Sonnet', hace: 'Recorre el código y los docs del proyecto y propone el siguiente paso pequeño, con su prioridad.', hair: '#2a1f1a', shirt: '#f6c453', look: 'rizos'},
   consejero: {nombre: 'Itachi', puesto: 'Consejero y Arquitecto', modelo: 'Opus', hace: 'Cuestiona tus ideas, conversa contigo cada propuesta y, cuando apruebas una tarea, escribe el plan que el Dev ejecuta. También dirige la retro semanal.', hair: '#2b2b3a', shirt: '#b08cff', look: 'coleta'},
   dev: {nombre: 'Sasuke', puesto: 'Dev', modelo: 'Sonnet', hace: 'Implementa exactamente el plan del Arquitecto, corre las pruebas y abre el PR.', hair: '#1f2a4a', shirt: '#6fb3ff', look: 'puntas'},
+  verificador: {nombre: 'Obito', puesto: 'Verificador', modelo: 'Sonnet', hace: 'Antes de Madara, compara paso a paso el plan de Itachi con el cambio de Sasuke y marca ✓ o ✗. Cada paso que falta vuelve a Sasuke.', hair: '#1a1a22', shirt: '#ff9f43', look: 'corto'},
   revisor: {nombre: 'Madara', puesto: 'Revisor', modelo: 'Opus', hace: 'Revisa cada PR con memoria limpia y te dice si fusionar. Hasta que termina, el equipo no empieza otra tarea.', hair: '#2a2030', shirt: '#6fdc8c', look: 'melena'},
   seguridad: {nombre: 'Fugaku', puesto: 'Seguridad', modelo: 'Opus', hace: 'Audita cada semana el proyecto y a la propia fábrica. Lo delicado te lo informa en privado, nunca en GitHub.', hair: '#26222a', shirt: '#ff8a8a', look: 'corto'},
 };
-const PUESTO_A_ROL = {explorador: 'explorador', exploradora: 'explorador', consejero: 'consejero', arquitecto: 'consejero', retro: 'consejero', dev: 'dev', revisor: 'revisor', revisora: 'revisor', seguridad: 'seguridad'};
+const PUESTO_A_ROL = {explorador: 'explorador', exploradora: 'explorador', consejero: 'consejero', arquitecto: 'consejero', retro: 'consejero', dev: 'dev', revisor: 'revisor', revisora: 'revisor', verificador: 'verificador', verificadora: 'verificador', seguridad: 'seguridad'};
 const BASE_TZ = 'America/Santiago';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -143,8 +144,9 @@ async function load() {
       const prs = pulls.filter(p => p.head.ref.startsWith('fabrica/') && isMine(p) && p.head.repo && p.head.repo.full_name === `${OWNER}/${R.name}`)
         .map(p => ({n: p.number, title: p.title, created: p.created_at, at: p.updated_at, prio: '', veredicto: '', pr: true, draft: !!p.draft, issue: +((p.head.ref.match(/issue-(\d+)/) || [])[1] || 0)}));
       for (const p of prs.slice(0, 4)) {
-        const rev = (await gh(`${R.name}/issues/${p.n}/comments?per_page=100`)).reverse().find(c => isMine(c) && /VEREDICTO:/.test(c.body || ''));
-        if (rev) p.veredicto = ((rev.body.match(/VEREDICTO:\s*([A-ZÁÉÍÓÚÑ ]+)/) || [])[1] || '').trim();
+        const pcs = (await gh(`${R.name}/issues/${p.n}/comments?per_page=100`)).reverse(), ri = pcs.findIndex(c => isMine(c) && /VEREDICTO:/.test(c.body || '')), rev = pcs[ri];
+        // si Sasuke cambió algo después del veredicto (p. ej. resolvió un conflicto), Madara debe revisar de nuevo
+        if (rev && !pcs.slice(0, ri).some(c => isMine(c) && /^\s*🤖\s*Dev:/.test(c.body || ''))) p.veredicto = ((rev.body.match(/VEREDICTO:\s*([A-ZÁÉÍÓÚÑ ]+)/) || [])[1] || '').trim();
         try { const full = await gh(`${R.name}/pulls/${p.n}`); p.conflicto = full.mergeable_state === 'dirty'; } catch (e) {}
       }
       const slim = i => ({n: i.number, title: i.title, created: i.created_at, at: i.updated_at, prio: prioOf(i), comments: i.comments, body: (i.body || '').slice(0, 2500), ultimo: i._ultimo || null});
@@ -201,6 +203,11 @@ function team() {
     const e = d.estados[role], meta = ROLES[role];
     const fresh = e && Date.now() - new Date(e.updated).getTime() < 40 * 60000;
     let s = 'free', big = '', sub = '', next = '';
+    const listos = d.prs.filter(p => p.veredicto && !/DEVOLVER/.test(p.veredicto) && !p.conflicto && !p.draft), trabados = d.prs.filter(p => p.conflicto || /DEVOLVER/.test(p.veredicto || '')), porRevisar = d.prs.filter(p => !p.veredicto && !p.draft && !p.conflicto);
+    const pend = [];
+    if (role === 'explorador') for (const p of d.props) pend.push({t: titulo(p.title).t, q: 'Propuesta: aprueba o recházala', open: `${R.name}/${p.n}`});
+    if (role === 'consejero') { for (const p of d.queue) if (p.ultimo === 'pregunta') pend.push({t: titulo(p.title).t, q: 'Te hizo una pregunta antes de planificar', chat: `${R.name}/${p.n}`}); for (const p of d.ideas) if (p.ultimo === 'equipo') pend.push({t: titulo(p.title).t, q: 'Te respondió una idea', chat: `${R.name}/${p.n}`}); }
+    if (role === 'revisor') for (const p of listos) pend.push({t: titulo(p.title).t, q: `Madara: ${p.veredicto.toLowerCase()} · te toca fusionar`, open: `${R.name}/${p.n}/pr`});
     const ronda = R ? `a las ${proximaRonda(R)}` : '';
     if (!R) { big = 'Sin proyecto'; sub = 'Elige un proyecto arriba'; }
     else if (e && e.estado.startsWith('trabaj') && fresh) { s = 'work'; big = cap(sinPaso(e.paso)) || 'Trabajando'; sub = e.tarea && e.tarea !== '—' ? e.tarea : ''; }
@@ -211,17 +218,19 @@ function team() {
     else if (role === 'explorador' && d.props.length) { s = 'you'; big = `${d.props.length} propuesta${d.props.length > 1 ? 's esperan' : ' espera'} tu decisión`; sub = 'En Inicio'; }
     else if (role === 'dev' && d.running.length) { s = 'work'; big = 'Programando'; sub = d.running[0].title; }
     else if (role === 'dev' && d.planned.length) { s = 'soon'; big = 'Va a programar'; sub = `${titulo(d.planned[0].title).t} · ${ronda}`; }
-    else if (role === 'revisor' && d.prs.some(p => !p.veredicto)) { s = 'soon'; big = 'Va a revisar un cambio'; sub = ronda; }
-    else if (role === 'revisor' && d.prs.length) { s = 'you'; big = 'Revisó: te toca fusionar'; sub = 'En Inicio'; }
+    else if ((role === 'revisor' || role === 'verificador') && porRevisar.length) { s = 'soon'; big = role === 'revisor' ? 'Va a revisar un cambio' : 'Va a comparar el plan con el cambio'; sub = `${titulo(porRevisar[0].title).t} · ${ronda}`; }
+    else if (role === 'revisor' && listos.length) { s = 'you'; big = `Revisó: te toca fusionar ${listos.length > 1 ? listos.length + ' cambios' : 'un cambio'}`; sub = 'Toca para verlo'; }
+    else if ((role === 'revisor' || role === 'verificador') && trabados.length) { big = 'Libre'; sub = `Espera que Sasuke ajuste «${titulo(trabados[0].title).t}»`; }
     else { big = 'Libre'; sub = Scene.activity(role) || (role === 'explorador' ? `Explora a las ${turnos(R.turnos.explorador)}` : role === 'seguridad' ? 'Audita los domingos' : 'Entra cuando llegue trabajo'); }
     if (role === 'explorador') next = R ? `Explorar el proyecto a las ${turnos(R.turnos.explorador)}` : '';
     if (role === 'consejero') next = d.queue[0] ? `Planificar «${titulo(d.queue[0].title).t}»` : d.props[0] ? `Planificar «${titulo(d.props[0].title).t}» cuando lo apruebes` : 'Responder tus ideas al instante';
     if (role === 'dev') next = d.planned[0] ? `Programar «${titulo(d.planned[0].title).t}»` : 'Programar lo que Itachi planifique';
-    if (role === 'revisor') next = 'Revisar cada cambio apenas Sasuke abre el PR';
+    if (role === 'revisor') next = 'Revisar cada cambio después de Obito';
+    if (role === 'verificador') next = 'Comparar el plan con cada cambio antes que Madara';
     if (role === 'seguridad') next = 'Auditoría del domingo';
     const util = e ? e.log.map(sinHora).filter(l => !/worktree|copia de trabajo|^borr|eliminad|quedo libre|resumen del turno|^inicio|^tom[eé] /i.test(l)) : [];
     const last = util.length ? util[util.length - 1] : (e && e.log.length ? sinHora(e.log[e.log.length - 1]) : '');
-    return {role, ...meta, modelo: role === 'revisor' && R ? R.revisor : meta.modelo, s, big, sub, next, last, e, repo: R};
+    return {role, ...meta, modelo: role === 'revisor' && R ? R.revisor : meta.modelo, s, big, sub, next, last, e, repo: R, pend};
   });
 }
 const PILL = {work: ['Trabajando', 'p-work'], soon: ['Pronto', 'p-soon'], you: ['Tú', 'p-you'], free: ['Libre', 'p-free']};
@@ -421,6 +430,7 @@ function openAgent(role) {
   view({body: `
     <div class="ag-head">${av(role, 'xl')}<div><b>${a.nombre}</b><span>${a.puesto} · ${a.modelo}</span></div></div>
     <div class="card">${pill(a.s)}<div class="big">${esc(a.big)}</div>${a.sub ? `<div class="s">${esc(a.sub)}</div>` : ''}</div>
+    ${a.pend.length ? `<h2>Te toca con ${a.nombre}</h2>` + a.pend.map(p => `<button class="card tap" ${p.chat ? `data-chat="${p.chat}"` : `data-open="${p.open}"`}><div class="t">${esc(p.t)}</div><div class="s">${esc(p.q)}</div></button>`).join('') : ''}
     <div class="kv2">${a.last ? `<span>Último trabajo</span><b>${esc(corta(a.last, 120))}${a.e ? ` · ${ago(a.e.updated)}` : ''}</b>` : ''}${a.next ? `<span>Siguiente</span><b>${esc(a.next)}</b>` : ''}<span>Qué hace</span><b class="dim">${esc(a.hace)}</b></div>
     ${a.e && a.e.log.length ? acordeon('📜', `Qué hizo paso a paso (${a.e.log.length})`, `<ul class="log">${a.e.log.map(l => `<li>${inline(esc(l))}</li>`).join('')}</ul>`) : ''}
     ${R ? `<a class="acc-link" href="https://claude.ai/code/${R.session}" target="_blank" rel="noopener"><span>💬 Hablarle ahora (abre Claude)</span><span class="chev">›</span></a>` : ''}`});

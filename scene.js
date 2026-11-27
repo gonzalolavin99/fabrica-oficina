@@ -6,8 +6,8 @@ const Scene = (() => {
     pixel: {id: 'pixel', wood: '#c8a071', wood2: '#b98f62', woodLine: '#a67d53', tile: '#dfe6e2', tile2: '#cfd9d4', wall: '#4b3f5e', wallFace: '#7d6a94', wallTrim: '#5e4f75', desk: '#8a5a3c', deskTop: '#b9824f', chair: '#3d5a80', rug: '#c0503a', rug2: '#d9785f', sofa: '#3a7ca5', sofa2: '#2f6690', metal: '#9aa5b1', plant: '#4f9d69', plant2: '#3b7d52', pot: '#b5651d', text: '#ffffff', tag: 'rgba(20,16,34,.75)', skin: '#f3cfae', pants: '#2f2a45', screenOff: '#1b1a2e', glass: null},
     oscuro: {id: 'oscuro', wood: '#26262e', wood2: '#212128', woodLine: '#18181d', tile: '#1c1c22', tile2: '#17171c', wall: '#08080b', wallFace: '#1b1b22', wallTrim: '#8a1326', desk: '#15151a', deskTop: '#2f2f3a', chair: '#3a0d16', rug: '#5c0f1c', rug2: '#8a1326', sofa: '#2a2a34', sofa2: '#1d1d25', metal: '#4a4a57', plant: '#2f5d47', plant2: '#22463a', pot: '#3a3a46', text: '#f2e9ea', tag: 'rgba(0,0,0,.7)', skin: '#e8c9b0', pants: '#0d0d11', screenOff: '#050507', glass: '#12091a'},
   };
-  const DESK = [[22, 40], [74, 40], [126, 40], [178, 40], [230, 40]]; // un escritorio por puesto
-  const ORDER = ['explorador', 'consejero', 'dev', 'revisor', 'seguridad'];
+  const DESK = [[12, 40], [56, 40], [100, 40], [144, 40], [188, 40], [232, 40]]; // un escritorio por puesto
+  const ORDER = ['explorador', 'consejero', 'dev', 'verificador', 'revisor', 'seguridad'];
   const DOOR = 144, AISLE = 84;
   const SPOTS = [
     {x: 24, y: 147, act: 'Tomando un café', prop: 'mug'}, {x: 40, y: 147, act: 'Tomando un café', prop: 'mug'},
