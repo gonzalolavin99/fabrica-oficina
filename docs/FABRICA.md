@@ -32,6 +32,7 @@ Un equipo de agentes de IA (sesiones de Claude Code en la nube) que trabaja solo
 | **Shisui** | Explorador | Sonnet | Recorre código y docs a diario y propone el siguiente paso pequeño, con prioridad (alta, media, baja) y evidencia |
 | **Itachi** | Consejero y Arquitecto | Opus | Cuestiona mis ideas (si son buenas, qué objeta, qué matices ve), conversa conmigo cada propuesta y, cuando apruebo, escribe el plan detallado que el Dev ejecuta. También dirige la retro semanal y escribe el dossier de cada proyecto |
 | **Sasuke** | Dev | Sonnet | Implementa exactamente el plan (código y pruebas), abre el PR y corrige lo que le devuelvan |
+| **Obito** | Verificador | Sonnet | Antes de Madara, compara paso a paso el plan con el cambio y marca ✓ o ✗ en cada paso. Cada ✗ se le devuelve a Sasuke |
 | **Madara** | Revisor | Sonnet en Hierro y Ceniza · Opus en TherapyHub | Revisa cada PR con memoria limpia y da un veredicto |
 | **Fugaku** | Seguridad | Opus | Audita cada domingo el proyecto y a la propia fábrica |
 
@@ -44,7 +45,7 @@ Un equipo de agentes de IA (sesiones de Claude Code en la nube) que trabaja solo
 ## 4. La cadena
 
 ```
-Shisui propone → Gonzalo aprueba → Itachi planifica → Sasuke implementa → Madara revisa → Gonzalo fusiona
+Shisui propone → Gonzalo aprueba → Itachi planifica → Sasuke implementa → Obito verifica el plan → Madara revisa → Gonzalo fusiona
 ```
 
 ### Reglas de la cadena
@@ -83,6 +84,7 @@ Shisui propone → Gonzalo aprueba → Itachi planifica → Sasuke implementa �
    - **DEVOLVER A SASUKE** → faltan código o pruebas que pedía el plan, o una prueba falla por el cambio. Sasuke corrige en la misma rama antes de cualquier tarea nueva.
    - **DEVOLVER A ITACHI** → el plan no pedía las pruebas necesarias o está mal. Se cierra el PR y se replanifica.
    - **NO FUSIONAR** → problema grave que necesita mi decisión.
+   - Un solo veredicto, sin mezclas. Si falta un paso del plan o hay un arreglo fácil (menos de ~20 líneas), se le devuelve a Sasuke: a mí solo me llegan PRs sin arreglos fáciles pendientes. Lo que queda sin arreglar va como líneas «Pendiente:», y Shisui las recoge como propuestas.
    - Si una tarea se devuelve 2 veces, no se devuelve más: me llega a mí.
 7. **Conflictos:** si un PR choca con otro cambio que ya fusioné, Sasuke trae lo último de `main`, lo resuelve conservando ambos cambios y vuelve a pasar por Madara.
 8. **Fusión:** yo toco «Fusionar» en la oficina. En TherapyHub eso despliega a producción en Vercel. En Hierro y Ceniza hago `git pull` en mi PC y lo veo con F5.
@@ -112,7 +114,7 @@ Orden dentro de una ronda: 1) ¿espero respuesta de Itachi?; 2) ¿hay un PR con 
 | **Dossier** (issue `fabrica:dossier`) | Qué es el proyecto, stack y comandos, mapa del código, convenciones, zonas delicadas, estado, pruebas, y una sección por puesto | Máximo ~1200 palabras. Cada agente lee lo general y solo su sección |
 | **Aprendizajes** (issue `fabrica:aprendizajes`) | Reglas de flujo aprendidas | Máximo 12 líneas, cada una etiquetada por puesto; cada agente lee solo las suyas |
 
-**Retro semanal (domingo):** revisa la semana (propuestas aprobadas y rechazadas, veredictos, lecciones) y propone como máximo 2 mejoras. En este orden de preferencia: (1) algo que quede en el código o las herramientas (una prueba, un script, un chequeo de CI) y no ocupe memoria; (2) un cambio al manual, que hago yo; (3) solo si nada de eso sirve, una línea en Aprendizajes.
+**Retro semanal (domingo):** mide la semana (PR fusionados, devoluciones, PR sin pruebas, arreglos posteriores, pendientes sin recoger y horas de aprobada a fusionada), la compara con la anterior, termina con «Qué cambió esta semana» en 5 líneas para que yo siga entendiendo el proyecto y revisa la semana (propuestas aprobadas y rechazadas, veredictos, lecciones) y propone como máximo 2 mejoras. En este orden de preferencia: (1) algo que quede en el código o las herramientas (una prueba, un script, un chequeo de CI) y no ocupe memoria; (2) un cambio al manual, que hago yo; (3) solo si nada de eso sirve, una línea en Aprendizajes.
 
 **Onboarding de un proyecto nuevo:** la primera vez que lo activo, Shisui lo recorre completo (docs, estructura, dependencias, build, pruebas, CI, zonas delicadas) y deja sus notas. Itachi las verifica contra el código y escribe el dossier. Si el proyecto no tiene pruebas automáticas en la nube, Itachi propone agregarlas con prioridad alta.
 
@@ -142,6 +144,8 @@ Orden dentro de una ronda: 1) ¿espero respuesta de Itachi?; 2) ¿hay un PR con 
 - **Inicio (mis decisiones):**
   - Resumen arriba: cuántas cosas me toca decidir, cuántas van en marcha y si el equipo trabaja.
   - **Te toca:** tarjetas de 2 líneas (prioridad, tipo, título, resumen) con Aprobar, Ver y ✕, o Fusionar si Madara ya revisó. Filtros: Todo · Propuestas · Para fusionar · Ideas. Ordenadas de la más antigua a la más nueva (FIFO).
+  - **Preguntas de Itachi:** si Itachi necesita algo de mí antes de planificar, la tarea aparece en «Te toca» con «Responder», no como «Itachi planifica».
+  - **📊 Esta semana** (plegado, bajo «En marcha»): fusionados, devoluciones, PR sin pruebas en la nube, con observaciones, pendientes de Madara y tiempo de aprobada a fusionada.
   - **En marcha:** cada tarea con su barra de fases **Aprobada → Plan → Código → Revisión → Tuya**, quién la tiene y cuándo avanza. Si Madara la devolvió o choca con otro cambio, lo dice.
 - **Oficina:**
   - Escena pixel vista desde arriba, en estilo **Pixel** u **Oscuro** (negro y carmesí, sprites estilo anime con ojos rojos).
@@ -252,6 +256,9 @@ En curso: **#23** (prueba automática de aldeanos, promesa y desertor) y **#24**
 | Sedes de los equipos | App de Claude → Code → «Fábrica · hierro-y-ceniza» y «Fábrica · speech-therapy-hub» |
 | Horarios | App de Claude → tareas programadas que empiezan con «Fábrica ·» |
 | Guía en PDF | `docs/Fabrica-como-funciona.pdf` en el repo de la oficina |
+
+### 27 de noviembre · calidad
+Verificador del plan (Obito), bucle de arreglos con Sasuke, veredicto único con «Pendiente:», métricas en la retro y en la oficina, y una regla para que la ronda retome un plan de Itachi instantáneo que quedó trabado más de 40 minutos.
 
 ## 11. Pendientes
 

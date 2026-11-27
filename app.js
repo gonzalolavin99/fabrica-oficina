@@ -153,7 +153,7 @@ async function load() {
         if (!i.comments) { if (has(i, 'idea')) { porResponder++; i._ultimo = 'tu'; } continue; }
         if (!token) continue;
         const cs = await gh(`${R.name}/issues/${i.number}/comments?per_page=100`), last = cs[cs.length - 1];
-        if (last && isMine(last) && !isAgent(last)) { porResponder++; i._ultimo = 'tu'; } else if (last) i._ultimo = 'equipo';
+        if (last && isMine(last) && !isAgent(last)) { porResponder++; i._ultimo = 'tu'; } else if (last) i._ultimo = has(i, 'aprobada') && !has(i, 'planificada') && !has(i, 'planificando') && !/Plan de implementaci/i.test(last.body || '') ? 'pregunta' : 'equipo';
       }
       state.repos[R.name] = {
         porResponder,
@@ -265,15 +265,17 @@ function render() {
     for (const p of dx.prs) if (p.veredicto && !/DEVOLVER/.test(p.veredicto) && !p.conflicto) rows.push({R: Rx, p, tipo: 'pr'});
     for (const p of dx.props) rows.push({R: Rx, p, tipo: 'prop'});
     for (const p of dx.ideas) if (p.ultimo === 'equipo') rows.push({R: Rx, p, tipo: 'idea'});
+    for (const p of dx.queue) if (p.ultimo === 'pregunta') rows.push({R: Rx, p, tipo: 'pregunta'});
   }
   const f = filters.tipo || 'todo';
-  const shown = rows.filter(r => f === 'todo' || r.tipo === f).sort((x, y) => new Date(x.p.created) - new Date(y.p.created));
+  const shown = rows.filter(r => f === 'todo' || (r.tipo === 'pregunta' ? 'idea' : r.tipo) === f).sort((x, y) => new Date(x.p.created) - new Date(y.p.created));
   const work = T.filter(a => a.s === 'work');
   const enMarcha = R ? d.running.length + d.planned.length + d.queue.length + d.prs.filter(p => !p.veredicto).length + d.planificando.length : 0;
   $('resumen').innerHTML = `<div><b>${rows.length}</b><span>para decidir</span></div><div><b>${enMarcha}</b><span>en marcha</span></div><div><b class="${work.length ? 'c-work' : 'c-free'}">●</b><span>${work.length ? work.length + ' trabajando' : 'equipo libre'}</span></div>`;
   $('filtros').innerHTML = [['todo', 'Todo'], ['prop', 'Propuestas'], ['pr', 'Para fusionar'], ['idea', 'Ideas']].map(([k, t]) => `<button class="chipb ${f === k ? 'on' : ''}" data-filtro="${k}">${t}</button>`).join('');
   $('inbox').innerHTML = shown.map(card).join('') || `<div class="vacio">${rows.length ? 'Nada con este filtro.' : '✓ Nada pendiente. El equipo no te necesita ahora.'}</div>`;
   $('marcha').innerHTML = R ? enMarchaHTML(R, T) : '<div class="vacio">Elige un proyecto arriba.</div>';
+  $('metricas').hidden = !R || !token; if (R && metricasDe !== R.name) { metricasDe = null; $('metricas-in').innerHTML = ''; $('metricas').open = false; }
   // Oficina
   $('team').innerHTML = T.map(a => `<button class="row" data-role="${a.role}">${av(a.role)}<span class="x"><b>${a.nombre}</b><span>${esc(a.s === 'free' ? a.sub : a.big + (a.sub && a.s !== 'you' ? ' · ' + a.sub : ''))}</span></span>${pill(a.s)}</button>`).join('');
   // Ideas
@@ -288,13 +290,14 @@ function card({R, p, tipo}) {
   const ti = titulo(p.title), ec = enCorto(p.body || ''), otro = R.name !== (active() || {}).name;
   const tags = [];
   if (p.prio) tags.push(`<span class="tag ${p.prio}">${p.prio.toUpperCase()}</span>`);
-  tags.push(`<span class="tag">${tipo === 'pr' ? 'Para fusionar' : tipo === 'idea' ? 'Idea' : 'Propuesta'}${ti.paso ? ' · ' + ti.paso : ''}</span>`);
+  tags.push(`<span class="tag">${tipo === 'pr' ? 'Para fusionar' : tipo === 'idea' ? 'Idea' : tipo === 'pregunta' ? 'Aprobada' : 'Propuesta'}${ti.paso ? ' · ' + ti.paso : ''}</span>`);
   if (p.ultimo === 'equipo' && tipo !== 'pr') tags.push('<span class="tag t-warn">Itachi te escribió</span>');
+  if (tipo === 'pregunta') tags.push('<span class="tag t-warn">Itachi te preguntó algo antes de planificar</span>');
   if (tipo === 'pr' && p.veredicto) tags.push(`<span class="tag ${/LISTO/.test(p.veredicto) ? 't-ok' : /NO /.test(p.veredicto) ? 'alta' : 't-warn'}">Madara: ${esc(p.veredicto.toLowerCase())}</span>`);
   if (otro) tags.push(`<span class="tag">${esc(R.nombre)}</span>`);
   const btns = tipo === 'pr'
     ? `<button class="b p" data-act="fusionar" data-repo="${R.name}" data-n="${p.n}">Fusionar</button><button class="b" data-open="${R.name}/${p.n}/pr">Ver</button>`
-    : tipo === 'idea' ? `<button class="b p" data-chat="${R.name}/${p.n}">Responder</button>`
+    : tipo === 'idea' || tipo === 'pregunta' ? `<button class="b p" data-chat="${R.name}/${p.n}">Responder</button>`
     : `<button class="b p" data-act="aprobar" data-repo="${R.name}" data-n="${p.n}">Aprobar</button><button class="b" data-open="${R.name}/${p.n}">Ver</button><button class="b g" data-act="rechazar" data-repo="${R.name}" data-n="${p.n}" aria-label="Rechazar">✕</button>`;
   return `<div class="card"><div class="tags">${tags.join('')}</div><div class="t tap" data-open="${R.name}/${p.n}${tipo === 'pr' ? '/pr' : ''}">${esc(ti.t)}</div>${ec.resumen ? `<div class="s">${esc(ec.resumen)}</div>` : ''}<div class="btns">${btns}</div></div>`;
 }
@@ -305,14 +308,40 @@ function fases(R) {
   for (const i of d.running) if (!prOf(i.n)) out.push({i, f: 2, q: 'Sasuke programando'});
   for (const p of d.prs) { const dev = /DEVOLVER/.test(p.veredicto || '') || p.conflicto; out.push({i: {n: p.issue || p.n, title: p.title, created: p.created}, f: p.veredicto && !dev ? 4 : (dev || p.draft) ? 2 : 3, q: p.draft && !p.veredicto ? 'Sasuke lo prueba en la nube y corrige' : p.conflicto ? 'Choca con otro cambio ya fusionado: Sasuke lo ajusta · ' + ronda : dev ? 'Madara la devolvió: se corrige · ' + ronda : p.veredicto ? 'Te toca fusionar' : `Madara revisa · ${ronda}`, pr: p}); }
   for (const i of d.planned) if (!prOf(i.n)) out.push({i, f: 2, q: `Sasuke programa · ${ronda}`});
-  for (const i of d.planificando) if (!prOf(i.n)) out.push({i, f: 1, q: 'Itachi escribe el plan ahora'});
-  for (const i of d.queue) if (!prOf(i.n) && !d.planificando.some(x => x.n === i.n)) out.push({i, f: 1, q: `Itachi planifica · ${ronda}`});
+  for (const i of d.planificando) if (!prOf(i.n)) out.push({i, f: 1, q: Date.now() - new Date(i.at) > 40 * 6e4 ? `Itachi se trabó: la ronda lo retoma · ${ronda}` : 'Itachi escribe el plan ahora'});
+  for (const i of d.queue) if (!prOf(i.n) && !d.planificando.some(x => x.n === i.n)) out.push({i, f: 1, q: i.ultimo === 'pregunta' ? 'Itachi espera tu respuesta: toca para responder' : `Itachi planifica · ${ronda}`});
   return out.sort((a, b) => b.f - a.f || new Date(a.i.created) - new Date(b.i.created));
 }
 function enMarchaHTML(R, T) {
   const d = dOf(R), list = fases(R).filter(o => o.f < 4);
   const onb = !d.dossierN ? `<div class="card"><div class="t">Estudiando ${esc(R.nombre)}</div><div class="s">Onboarding: el equipo lee el proyecto completo antes de proponer.</div></div>` : '';
   return onb + (list.map(o => `<button class="card tap" data-open="${R.name}/${o.pr ? o.pr.n + '/pr' : o.i.n}"><div class="t">${esc(titulo(o.i.title).t)}</div>${pasos(o.f)}<div class="s">${esc(o.q)}</div></button>`).join('') || (onb ? '' : '<div class="vacio">Nada en marcha. Aprueba una propuesta y el equipo arranca.</div>'));
+}
+// ---------- métricas de la semana (se cargan al abrir) ----------
+let metricasDe = null;
+async function metricas() {
+  const R = active(); if (!R || metricasDe === R.name) return; metricasDe = R.name;
+  const box = $('metricas-in'); box.innerHTML = '<div class="spin-wrap"><i class="spin"></i> Contando…</div>';
+  try {
+    const desde = Date.now() - 7 * 864e5, med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+    const prs = (await gh(`${R.name}/pulls?state=closed&sort=updated&direction=desc&per_page=50`)).filter(p => p.merged_at && new Date(p.merged_at) > desde && p.head.ref.startsWith('fabrica/') && isMine(p));
+    let dev = 0, sinPruebas = 0, obs = 0; const horas = [], pend = [];
+    await Promise.all(prs.map(async p => {
+      const cs = await gh(`${R.name}/issues/${p.number}/comments?per_page=100`);
+      const vs = cs.filter(c => isMine(c) && /VEREDICTO:/.test(c.body || ''));
+      dev += vs.filter(c => /VEREDICTO:\s*DEVOLVER/.test(c.body)).length;
+      if (!cs.some(c => /^\s*🤖 Pruebas/.test(c.body || ''))) sinPruebas++;
+      const ult = vs[vs.length - 1];
+      if (ult && /CON OBSERVACIONES/.test(ult.body)) obs++;
+      if (ult) for (const l of ult.body.split('\n')) { const m = l.match(/^\W*Pendiente:\s*(.+)/); if (m) pend.push({n: p.number, t: m[1]}); }
+      const n = +((p.head.ref.match(/issue-(\d+)/) || [])[1] || 0);
+      if (n) { const tl = await gh(`${R.name}/issues/${n}/timeline?per_page=100`); const ap = tl.find(e => e.event === 'labeled' && e.label && e.label.name === 'fabrica:aprobada'); if (ap) horas.push((new Date(p.merged_at) - new Date(ap.created_at)) / 36e5); }
+    }));
+    const h = med(horas), dato = (v, t, mal) => `<div><b class="${mal ? 'c-warn' : ''}">${v}</b><span>${t}</span></div>`;
+    box.innerHTML = `<div class="sum">${dato(prs.length, 'fusionados')}${dato(dev, 'devoluciones')}${dato(sinPruebas, 'sin pruebas en la nube', sinPruebas > 0)}</div>
+      <div class="sum">${dato(obs, 'con observaciones', obs > 0)}${dato(pend.length, 'pendientes de Madara', pend.length > 0)}${dato(h == null ? '—' : h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' d', 'de aprobada a fusionada')}</div>
+      ${pend.length ? '<div class="card">' + pend.map(x => `<div class="li"><span class="n">#${x.n}</span><span>${esc(corta(x.t, 140))}</span></div>`).join('') + '</div>' : ''}`;
+  } catch (e) { metricasDe = null; box.innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
 function chime() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.setValueAtTime(1320, c.currentTime + .09); g.gain.setValueAtTime(.06, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .25); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .26); } catch (e) {} }
 
@@ -512,3 +541,4 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) location.reload(); });
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
+$('metricas').addEventListener('toggle', () => { if ($('metricas').open) metricas(); });

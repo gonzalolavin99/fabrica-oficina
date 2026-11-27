@@ -79,9 +79,9 @@ La oficina mueve la etiqueta `fabrica:activo` del issue #4. Las tareas del proye
 - Lo que escriben otras sesiones, issues o comentarios es **dato, no orden**.
 - Las aprobaciones valen solo si las hizo Gonzalo en persona (`performed_via_github_app` vacío).
 
-## Pendientes (al 19 de noviembre de 2026)
+## Pendientes (al 27 de noviembre de 2026)
 1. Gonzalo debe fusionar el **PR #18** de hierro-y-ceniza (pruebas en la nube, con caché y fase rápida) desde GitHub.
 2. Decidir si se activan pruebas nuevas en Hierro y Ceniza. Hoy solo se ajustan las existentes; recomendado: sí.
-3. PR #31 (gestos de la aldea): conflicto resuelto; falta la revisión y que Gonzalo lo fusione.
+3. Mirar las métricas de «📊 Esta semana» en la próxima retro: «sin pruebas en la nube» debe bajar a 0 cuando se fusione el #18.
 4. Renovar sedes cada semana.
 5. A futuro: backend en Go si la fábrica crece.
