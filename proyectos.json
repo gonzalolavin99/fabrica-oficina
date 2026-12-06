@@ -53,6 +53,14 @@
       },
       "turnos_encendidos": false,
       "instantaneo": false
+    },
+    {
+      "repo": "chile-kit",
+      "nombre": "Chile kit",
+      "color": "#d4a017",
+      "estado": "pendiente",
+      "revisor": "Opus",
+      "despliega": false
     }
   ]
 }
