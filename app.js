@@ -454,14 +454,33 @@ function openProjects() {
     ${REPOS.map(R => { const d = dOf(R), on = R.name === (cur || {}).name, pend = d.props.length + d.prs.length + d.queue.length + d.planned.length;
       return `<div class="card"><div class="tags"><span class="tag" style="color:${R.color}">● ${on ? 'activo' : 'en pausa'}</span>${R.despierto ? '' : '<span class="tag">turnos apagados</span>'}</div><div class="t">${esc(R.nombre)}</div><div class="s">${pend} pendiente(s) · ${d.dossierN ? 'el equipo ya lo conoce' : 'aún no lo estudian'}</div><div class="btns">${on ? '' : `<button class="b p" data-act="activar" data-repo="${R.name}">Trabajar en este</button>`}${d.dossierN ? `<button class="b" data-open="${R.name}/${d.dossierN}">Qué saben</button>` : ''}${d.bitN ? `<button class="b" data-bitacora="${R.name}/${d.bitN}">Bitácora</button>` : ''}</div></div>`; }).join('')}
     ${PENDIENTES.map(P => `<div class="card"><div class="tags"><span class="tag t-warn">por conectar</span></div><div class="t">${esc(P.nombre)}</div><div class="s">Pídele a la Sede: «Conecta el proyecto ${esc(P.nombre)}».</div><div class="btns"><a class="b p" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a></div></div>`).join('')}
-    <details class="acc"><summary><span>＋ Agregar proyecto</span><span class="chev">›</span></summary><div class="acc-in">
+    <details class="acc" id="add-acc"><summary><span>＋ Agregar proyecto</span><span class="chev">›</span></summary><div class="acc-in">
+    <div id="mis-repos">${token ? '' : '<p class="dim">Activa tu llave en ⚙ para ver tus repos.</p>'}</div>
+    <details class="acc"><summary><span>Otro repo, por link</span><span class="chev">›</span></summary><div class="acc-in">
     <form id="addproj">
       <label for="np-url">Link del repo</label><input id="np-url" required placeholder="https://github.com/${OWNER}/mi-app" inputmode="url" autocomplete="off">
       <label for="np-nombre">Nombre</label><input id="np-nombre" required maxlength="40" placeholder="Ej: Portafolio">
       <label>Color</label><div class="paleta">${PALETA.map((c, i) => `<label><input type="radio" name="np-color" value="${c}" ${i === (REPOS.length + PENDIENTES.length) % PALETA.length ? 'checked' : ''}><i style="background:${c}"></i></label>`).join('')}</div>
       <button class="b p full" type="submit">Agregar</button>
-    </form></div></details>`});
+    </form></div></details></div></details>`});
+  $('add-acc').addEventListener('toggle', () => { if ($('add-acc').open) misRepos(); });
 }
+// Trae tus repos (públicos y privados) con tu llave, para agregarlos con un toque.
+async function misRepos() {
+  const box = $('mis-repos'); if (!token || !box || box.dataset.ok) return;
+  box.innerHTML = '<div class="spin-wrap"><i class="spin"></i> Buscando tus repos…</div>';
+  try {
+    const r = await fetch('https://api.github.com/user/repos?per_page=100&sort=pushed&affiliation=owner', {headers: {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token}, cache: 'no-store'});
+    if (!r.ok) throw new Error('GitHub respondió ' + r.status);
+    const ya = new Set(REPOS.concat(PENDIENTES).map(x => x.name).concat('fabrica-oficina'));
+    const lista = (await r.json()).filter(x => !ya.has(x.name) && !x.archived && !x.fork);
+    box.dataset.ok = '1';
+    box.innerHTML = lista.length ? `<p class="dim">Toca ＋ para sumarlo a la fábrica. Queda «por conectar» hasta que la Sede lo conecte.</p>` + lista.map(x => `<div class="repo-row"><div class="x"><b>${esc(x.name)}</b> <span class="tag">${x.private ? '🔒 privado' : 'público'}</span><span class="s">${esc(corta(x.description || '', 90))}${x.pushed_at ? ` · ${ago(x.pushed_at)}` : ''}</span></div><button class="b p" data-addrepo="${esc(x.name)}" aria-label="Agregar ${esc(x.name)}">＋</button></div>`).join('')
+      + '<p class="dim small">¿Falta alguno? Si tu llave es de «repositorios seleccionados», solo ves esos: agrégalo con el link de abajo o suma ese repo a tu llave en GitHub.</p>'
+      : '<p class="dim">Ya están todos tus repos en la fábrica.</p>';
+  } catch (e) { box.innerHTML = `<p class="dim">No pude traer tus repos (${esc(e.message)}). Usa el link de abajo.</p>`; }
+}
+const nombreBonito = s => s.replace(/[-_.]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase()).slice(0, 40);
 function openSettings() {
   view({title: 'Ajustes', body: `
     <h2>Estilo</h2><div class="seg">${['pixel', 'oscuro'].map(s => `<button class="chipb ${style() === s ? 'on' : ''}" data-setstyle="${s}">${s === 'pixel' ? 'Pixel' : 'Oscuro'}</button>`).join('')}</div>
@@ -503,6 +522,8 @@ async function newIssue(repo, title, body, labels) { if (needToken()) return fal
 
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-back]')) { if (backFn) return backFn(); return $('sheet').close(); }
+  const ar = e.target.closest('[data-addrepo]'); if (ar) { if (needToken()) return; const name = ar.dataset.addrepo; ar.disabled = true;
+    try { busy(true, 'Agregando…'); await addProject(`https://github.com/${OWNER}/${name}`, nombreBonito(name), PALETA[(REPOS.length + PENDIENTES.length) % PALETA.length]); toast(`${nombreBonito(name)} agregado`); openProjects(); $('add-acc').open = true; } catch (err) { ar.disabled = false; alert(err.message); } finally { busy(false); } return; }
   const ag = e.target.closest('[data-role]'); if (ag) return openAgent(ag.dataset.role);
   if (e.target.id === 'scene') { const role = Scene.pick(e.clientX, e.clientY); if (role) openAgent(role); return; }
   const ch = e.target.closest('[data-chat]'); if (ch) { const [r, n, k] = ch.dataset.chat.split('/'); return openChat(r, n, k); }
