@@ -134,6 +134,14 @@
       "ronda_min": 34,
       "instantaneo": false,
       "auto_horarios": true
+    },
+    {
+      "repo": "rollo-quote",
+      "nombre": "Rollo quote",
+      "color": "#d6457a",
+      "estado": "pendiente",
+      "revisor": "Opus",
+      "despliega": false
     }
   ]
 }
