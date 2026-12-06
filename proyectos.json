@@ -139,9 +139,28 @@
       "repo": "rollo-quote",
       "nombre": "Rollo quote",
       "color": "#d6457a",
-      "estado": "pendiente",
-      "revisor": "Opus",
-      "despliega": false
+      "estado": "listo",
+      "revisor": "Sonnet",
+      "despliega": false,
+      "session": "session_01RhVe31vLAwPC8ipgViB9hq",
+      "turnos": {
+        "explorador": [
+          "04:59"
+        ],
+        "consejero": [
+          "cada hora"
+        ],
+        "dev": [
+          "cada hora"
+        ],
+        "seguridad": [
+          "dom 02:29"
+        ]
+      },
+      "turnos_encendidos": true,
+      "ronda_min": 37,
+      "instantaneo": false,
+      "auto_horarios": true
     }
   ]
 }
