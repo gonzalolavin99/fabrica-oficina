@@ -31,12 +31,12 @@ Para trabajar con un repo en esta sesión: `add_repo` (acceso push) y clonar en 
 
 ## Sedes y horarios (tareas programadas)
 **Hierro y Ceniza** · sede `session_01RhVe32AvkoYSc266dQQLKv` (Sonnet, renovada el 6-dic). Tareas programadas (`persistent_session_id` = esa sede), que se ajustan solas como las demás:
-- Flujo `trig_01WuZeJ1kiaEZqWDthQTsGSV`: cada hora al minuto :39 si está activo, cada 3 h si está en pausa.
+- Flujo `trig_01WuZeJ1kiaEZqWDthQTsGSV`: cada hora al minuto :39 (en pausa solo mira si lo activaste).
 - Explorador, 04:43 Chile (`trig_01NcsrqztgCASB4ct3LYzYdU`).
 - Seguridad, domingo 02:12 (`trig_01K7SjasyV29E2EULL5Cna8X`).
 - Retro, domingo 17:38 (`trig_016b8ZVnbsFJJhicvEgqXCCr`).
 
-**Chile kit · Trazo · Faro · Rollo quote** (conectados el 6-dic, en pausa, horarios automáticos). Sedes: chile-kit `session_01RhVe2zYCdfVNNLSHEArXss`, trazo `session_01RhVe33E7He1KsADaPzHVNF`, faro `session_01RhVe31vQeUjM8RMXbkGwiC`, rollo-quote `session_01RhVe31vLAwPC8ipgViB9hq`. Cada una tiene 4 tareas «Fábrica · <turno> · <repo>»: Flujo cada 3 h mientras está en pausa (cada hora si está activa) y Explorador, Seguridad y Retro apagadas hasta que se active. **Cambiar de proyecto ya no necesita a la Sede:** cada sede ajusta sus propios horarios con `update_trigger` (regla «UN SOLO PROYECTO A LA VEZ» del manual). El texto de una tarea programada solo lo puede cambiar la sesión donde publica: para cambiarlo, pídeselo a esa sede con `send_message`.
+**Chile kit · Trazo · Faro · Rollo quote** (conectados el 6-dic, en pausa, horarios automáticos). Sedes: chile-kit `session_01RhVe2zYCdfVNNLSHEArXss`, trazo `session_01RhVe33E7He1KsADaPzHVNF`, faro `session_01RhVe31vQeUjM8RMXbkGwiC`, rollo-quote `session_01RhVe31vLAwPC8ipgViB9hq`. Cada una tiene 4 tareas «Fábrica · <turno> · <repo>»: Flujo cada hora (en pausa solo mira si se activó) y Explorador, Seguridad y Retro apagadas hasta que se active. **Cambiar de proyecto ya no necesita a la Sede:** cada sede ajusta sus propios horarios con `update_trigger` (regla «UN SOLO PROYECTO A LA VEZ» del manual). El texto de una tarea programada solo lo puede cambiar la sesión donde publica: para cambiarlo, pídeselo a esa sede con `send_message`.
 
 **TherapyHub** · sede `session_01RhVe2zJLh7B9rJxR5sU9UK`, con contexto viejo. Tareas **apagadas** y de formato antiguo:
 - `trig_01DWqGNkQeRBNAdUEB86cp9v`, `trig_01EwVheEghNdWtREKdUonzzX`, `trig_014Xq337rcE96k9u6rBc61pk`, `trig_01YMK5WUC8oi9RHrXPdcbwyq`, `trig_01DLxqzwFtc755hptUZ5MGcc`.
