@@ -30,11 +30,11 @@ Para trabajar con un repo en esta sesión: `add_repo` (acceso push) y clonar en 
 - `docs/FABRICA.md`, `docs/Fabrica-como-funciona.pdf`, `docs/maquetas/`, `docs/capturas/`.
 
 ## Sedes y horarios (tareas programadas)
-**Hierro y Ceniza** · sede `session_01RhVe32ef89MmQyhjtWifqK` (Sonnet). Tareas programadas (`persistent_session_id` = esa sede):
-- Flujo cada hora, minuto :44 (`trig_01GAofak9A5KP8Xt6UU6Z2a8`).
-- Explorador, 04:43 Chile (`trig_012jTkr2rw7Ea5HJPctuaZdZ`).
-- Seguridad, domingo 02:12 (`trig_01BH7h93gSvz46kVhwQCd5Qm`).
-- Retro, domingo 17:38 (`trig_01QdkMUBzPNhf2acZLjFuKzZ`).
+**Hierro y Ceniza** · sede `session_01RhVe32AvkoYSc266dQQLKv` (Sonnet, renovada el 6-dic). Tareas programadas (`persistent_session_id` = esa sede), que se ajustan solas como las demás:
+- Flujo `trig_01WuZeJ1kiaEZqWDthQTsGSV`: cada hora al minuto :39 si está activo, cada 3 h si está en pausa.
+- Explorador, 04:43 Chile (`trig_01NcsrqztgCASB4ct3LYzYdU`).
+- Seguridad, domingo 02:12 (`trig_01K7SjasyV29E2EULL5Cna8X`).
+- Retro, domingo 17:38 (`trig_016b8ZVnbsFJJhicvEgqXCCr`).
 
 **Chile kit · Trazo · Faro · Rollo quote** (conectados el 6-dic, en pausa, horarios automáticos). Sedes: chile-kit `session_01RhVe2zYCdfVNNLSHEArXss`, trazo `session_01RhVe33E7He1KsADaPzHVNF`, faro `session_01RhVe31vQeUjM8RMXbkGwiC`, rollo-quote `session_01RhVe31vLAwPC8ipgViB9hq`. Cada una tiene 4 tareas «Fábrica · <turno> · <repo>»: Flujo cada 3 h mientras está en pausa (cada hora si está activa) y Explorador, Seguridad y Retro apagadas hasta que se active. **Cambiar de proyecto ya no necesita a la Sede:** cada sede ajusta sus propios horarios con `update_trigger` (regla «UN SOLO PROYECTO A LA VEZ» del manual). El texto de una tarea programada solo lo puede cambiar la sesión donde publica: para cambiarlo, pídeselo a esa sede con `send_message`.
 

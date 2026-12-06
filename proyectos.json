@@ -6,7 +6,7 @@
       "nombre": "Hierro y Ceniza",
       "color": "#c0503a",
       "estado": "listo",
-      "session": "session_01RhVe32ef89MmQyhjtWifqK",
+      "session": "session_01RhVe32AvkoYSc266dQQLKv",
       "revisor": "Sonnet",
       "despliega": false,
       "turnos": {
@@ -24,8 +24,9 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 44,
-      "instantaneo": true
+      "ronda_min": 39,
+      "instantaneo": true,
+      "auto_horarios": true
     },
     {
       "repo": "speech-therapy-hub",
