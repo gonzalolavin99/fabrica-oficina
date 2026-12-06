@@ -24,7 +24,7 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 9,
+      "ronda_min": 39,
       "instantaneo": true,
       "auto_horarios": true
     },
@@ -78,7 +78,7 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 4,
+      "ronda_min": 34,
       "instantaneo": false,
       "auto_horarios": true
     },
@@ -105,7 +105,7 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 4,
+      "ronda_min": 34,
       "instantaneo": false,
       "auto_horarios": true
     },
@@ -132,7 +132,7 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 4,
+      "ronda_min": 34,
       "instantaneo": false,
       "auto_horarios": true
     },
@@ -159,7 +159,7 @@
         ]
       },
       "turnos_encendidos": true,
-      "ronda_min": 7,
+      "ronda_min": 37,
       "instantaneo": false,
       "auto_horarios": true
     }

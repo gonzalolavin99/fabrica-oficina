@@ -193,9 +193,7 @@ const sinHora = t => String(t || '').replace(/^\s*\d{1,2}:\d\d\s*(\([^)]*\))?\s*
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 function proximaRonda(R) {
   if (!R || R.ronda == null) return R ? turnos(R.turnos.consejero) : '';
-  // Ronda cada 30 minutos: en el minuto A y A+30 de cada hora.
-  const a = R.ronda % 30, d = new Date(), m = d.getUTCMinutes(), sig = m < a ? a : m < a + 30 ? a + 30 : a + 60;
-  d.setUTCMinutes(sig, 0, 0);
+  const d = new Date(); if (d.getUTCMinutes() >= R.ronda) d.setUTCHours(d.getUTCHours() + 1); d.setUTCMinutes(R.ronda, 0, 0);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 // s: work (Trabajando) · soon (Pronto) · you (Tú) · free (Libre)
@@ -541,7 +539,7 @@ document.addEventListener('click', async e => {
   const {act: a, repo, n} = b.dataset, R = REPOS.find(r => r.name === repo);
   if (needToken()) return;
   const cerrar = ok => { if (ok && $('sheet').open) $('sheet').close(); };
-  if (a === 'activar' && confirm(`¿Poner al equipo a trabajar en ${R.nombre}?`)) { if (await act(() => setActive(repo), `El equipo trabaja ahora en ${R.nombre}.${R.auto ? ' Arranca solo en la próxima ronda (máx. 30 min).' : ''}`, 'Cambiando…')) { if (!R.despierto) view({title: 'Último paso', body: `<p>Los turnos de ${esc(R.nombre)} están apagados para ahorrar cuota. Pídele a la Sede: <b>«Enciende los turnos de ${esc(R.nombre)}»</b>.</p><a class="b p full" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a>`}); else cerrar(true); } }
+  if (a === 'activar' && confirm(`¿Poner al equipo a trabajar en ${R.nombre}?`)) { if (await act(() => setActive(repo), `El equipo trabaja ahora en ${R.nombre}.${R.auto ? ' Arranca solo en la próxima ronda (máx. 1 h).' : ''}`, 'Cambiando…')) { if (!R.despierto) view({title: 'Último paso', body: `<p>Los turnos de ${esc(R.nombre)} están apagados para ahorrar cuota. Pídele a la Sede: <b>«Enciende los turnos de ${esc(R.nombre)}»</b>.</p><a class="b p full" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a>`}); else cerrar(true); } }
   if (a === 'fusionar' && confirm(`¿Fusionar este cambio?` + (R.despliega ? ' Se despliega a producción.' : ''))) cerrar(await act(() => gh(`${repo}/pulls/${n}/merge`, {method: 'PUT', body: {merge_method: 'squash'}}), `Fusionado${R.despliega ? ' y desplegando' : ''}.`, 'Fusionando…'));
   if (a === 'aprobar') cerrar(await act(() => gh(`${repo}/issues/${n}/labels`, {method: 'POST', body: {labels: ['fabrica:aprobada']}}), 'Aprobada. Itachi la planifica.', 'Aprobando…'));
   if (a === 'rechazar' && confirm('¿Rechazar esta propuesta?')) cerrar(await act(() => gh(`${repo}/issues/${n}`, {method: 'PATCH', body: {state: 'closed', state_reason: 'not_planned'}}), 'Rechazada.', 'Rechazando…'));
