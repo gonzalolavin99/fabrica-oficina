@@ -73,6 +73,7 @@ Gonzalo nunca edita el manual a mano. Si aprueba una propuesta «Manual: …», 
 `send_message` a la sede del proyecto con «TURNO FLUJO ahora…» y qué atender.
 
 ## Límites conocidos de la plataforma (no intentar saltárselos)
+- Una tarea programada corre como mucho **cada hora** (la plataforma rechaza cron de menos de 1 h). No se combina con otras para acortarlo.
 - Una sesión desatendida **no puede** usar `add_repo`: conectar un repo siempre lo aprueba Gonzalo.
 - No hay GraphQL de GitHub: usa REST (`gh api repos/...`). Para pasar un PR de borrador a listo: `POST /repos/{o}/{r}/pulls/{n}/ccr/ready_for_review`.
 - Por el proxy no se puede leer `/actions/...` (ejecuciones ni secretos). Los resultados de las Actions se ven en los comentarios que dejan en el PR y en los checks del commit.
