@@ -36,6 +36,8 @@ Para trabajar con un repo en esta sesión: `add_repo` (acceso push) y clonar en 
 - Seguridad, domingo 02:12 (`trig_01BH7h93gSvz46kVhwQCd5Qm`).
 - Retro, domingo 17:38 (`trig_01QdkMUBzPNhf2acZLjFuKzZ`).
 
+**Chile kit · Trazo · Faro** (conectados el 6-dic, en pausa, horarios automáticos). Sedes: chile-kit `session_01RhVe2zYCdfVNNLSHEArXss`, trazo `session_01RhVe33E7He1KsADaPzHVNF`, faro `session_01RhVe31vQeUjM8RMXbkGwiC`. Cada una tiene 4 tareas «Fábrica · <turno> · <repo>»: Flujo cada 3 h mientras está en pausa (cada hora si está activa) y Explorador, Seguridad y Retro apagadas hasta que se active. **Cambiar de proyecto ya no necesita a la Sede:** cada sede ajusta sus propios horarios con `update_trigger` (regla «UN SOLO PROYECTO A LA VEZ» del manual). El texto de una tarea programada solo lo puede cambiar la sesión donde publica: para cambiarlo, pídeselo a esa sede con `send_message`.
+
 **TherapyHub** · sede `session_01RhVe2zJLh7B9rJxR5sU9UK`, con contexto viejo. Tareas **apagadas** y de formato antiguo:
 - `trig_01DWqGNkQeRBNAdUEB86cp9v`, `trig_01EwVheEghNdWtREKdUonzzX`, `trig_014Xq337rcE96k9u6rBc61pk`, `trig_01YMK5WUC8oi9RHrXPdcbwyq`, `trig_01DLxqzwFtc755hptUZ5MGcc`.
 - Al activarlo: bórralas, renueva su sede y crea las 4 nuevas como las de Hierro y Ceniza.
@@ -53,7 +55,7 @@ Hacerlo una vez por semana, o cuando su contexto pase de unos 150 mil tokens (`g
 5. Actualiza los IDs en este archivo.
 
 ### Conectar un proyecto nuevo
-Gonzalo lo agrega desde la oficina y queda `estado: "pendiente"` en `proyectos.json`. Conectarlo requiere su aprobación (`add_repo`).
+Cuando Gonzalo escriba «conecta», conecta todos los `pendiente` de una vez, sin preguntar. Gonzalo lo agrega desde la oficina y queda `estado: "pendiente"` en `proyectos.json`. Conectarlo requiere su aprobación (`add_repo`).
 1. Crea las etiquetas `fabrica:*` y `prioridad:*`. Míralas en un proyecto existente: `gh api repos/gonzalolavin99/hierro-y-ceniza/labels`.
 2. Crea el issue «Fábrica · Bitácora» (`fabrica:bitacora`), que debe quedar como #1 si se puede, y bloquéalo (`PUT .../lock`).
 3. Agrega sus valores a `docs/manual-valores.json`. Crea el issue «Fábrica · Manual de los agentes» (`fabrica:manual`), bloquéalo y publícalo con el script. Ojo: el manual y las tareas programadas asumen que el manual es el **#4**; si no lo es, ajústalos.

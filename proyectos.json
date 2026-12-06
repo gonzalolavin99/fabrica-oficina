@@ -58,25 +58,82 @@
       "repo": "chile-kit",
       "nombre": "Chile kit",
       "color": "#d4a017",
-      "estado": "pendiente",
-      "revisor": "Opus",
-      "despliega": false
+      "estado": "listo",
+      "revisor": "Sonnet",
+      "despliega": false,
+      "session": "session_01RhVe2zYCdfVNNLSHEArXss",
+      "turnos": {
+        "explorador": [
+          "04:47"
+        ],
+        "consejero": [
+          "cada hora"
+        ],
+        "dev": [
+          "cada hora"
+        ],
+        "seguridad": [
+          "dom 02:17"
+        ]
+      },
+      "turnos_encendidos": true,
+      "ronda_min": 34,
+      "instantaneo": false,
+      "auto_horarios": true
     },
     {
       "repo": "trazo",
       "nombre": "Trazo",
       "color": "#7b5cd6",
-      "estado": "pendiente",
-      "revisor": "Opus",
-      "despliega": false
+      "estado": "listo",
+      "revisor": "Sonnet",
+      "despliega": false,
+      "session": "session_01RhVe33E7He1KsADaPzHVNF",
+      "turnos": {
+        "explorador": [
+          "04:51"
+        ],
+        "consejero": [
+          "cada hora"
+        ],
+        "dev": [
+          "cada hora"
+        ],
+        "seguridad": [
+          "dom 02:21"
+        ]
+      },
+      "turnos_encendidos": true,
+      "ronda_min": 34,
+      "instantaneo": false,
+      "auto_horarios": true
     },
     {
       "repo": "faro",
       "nombre": "Faro",
       "color": "#2f9e5b",
-      "estado": "pendiente",
-      "revisor": "Opus",
-      "despliega": false
+      "estado": "listo",
+      "revisor": "Sonnet",
+      "despliega": false,
+      "session": "session_01RhVe31vQeUjM8RMXbkGwiC",
+      "turnos": {
+        "explorador": [
+          "04:55"
+        ],
+        "consejero": [
+          "cada hora"
+        ],
+        "dev": [
+          "cada hora"
+        ],
+        "seguridad": [
+          "dom 02:25"
+        ]
+      },
+      "turnos_encendidos": true,
+      "ronda_min": 34,
+      "instantaneo": false,
+      "auto_horarios": true
     }
   ]
 }

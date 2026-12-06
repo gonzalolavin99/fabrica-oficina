@@ -6,7 +6,7 @@ const TURNOS_BASE = {explorador: ['04:43'], consejero: ['10:22', '15:22', '20:22
 let REG = null, REPOS = [], PENDIENTES = [];
 function applyRegistry(reg) {
   REG = reg;
-  const map = p => ({name: p.repo, short: p.nombre.toUpperCase(), nombre: p.nombre, color: p.color, revisor: p.revisor || 'Opus', despliega: !!p.despliega, session: p.session, turnos: p.turnos || TURNOS_BASE, despierto: p.turnos_encendidos !== false, ronda: p.ronda_min, instantaneo: !!p.instantaneo});
+  const map = p => ({name: p.repo, short: p.nombre.toUpperCase(), nombre: p.nombre, color: p.color, revisor: p.revisor || 'Opus', despliega: !!p.despliega, session: p.session, turnos: p.turnos || TURNOS_BASE, despierto: p.turnos_encendidos !== false, ronda: p.ronda_min, instantaneo: !!p.instantaneo, auto: !!p.auto_horarios});
   REPOS = reg.proyectos.filter(p => p.estado !== 'pendiente').map(map);
   PENDIENTES = reg.proyectos.filter(p => p.estado === 'pendiente').map(map);
 }
@@ -453,7 +453,7 @@ function openProjects() {
   view({title: 'Proyectos', body: `<p class="dim">El equipo trabaja en un proyecto a la vez.</p>
     ${REPOS.map(R => { const d = dOf(R), on = R.name === (cur || {}).name, pend = d.props.length + d.prs.length + d.queue.length + d.planned.length;
       return `<div class="card"><div class="tags"><span class="tag" style="color:${R.color}">● ${on ? 'activo' : 'en pausa'}</span>${R.despierto ? '' : '<span class="tag">turnos apagados</span>'}</div><div class="t">${esc(R.nombre)}</div><div class="s">${pend} pendiente(s) · ${d.dossierN ? 'el equipo ya lo conoce' : 'aún no lo estudian'}</div><div class="btns">${on ? '' : `<button class="b p" data-act="activar" data-repo="${R.name}">Trabajar en este</button>`}${d.dossierN ? `<button class="b" data-open="${R.name}/${d.dossierN}">Qué saben</button>` : ''}${d.bitN ? `<button class="b" data-bitacora="${R.name}/${d.bitN}">Bitácora</button>` : ''}</div></div>`; }).join('')}
-    ${PENDIENTES.map(P => `<div class="card"><div class="tags"><span class="tag t-warn">por conectar</span></div><div class="t">${esc(P.nombre)}</div><div class="s">Pídele a la Sede: «Conecta el proyecto ${esc(P.nombre)}».</div><div class="btns"><a class="b p" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a></div></div>`).join('')}
+    ${PENDIENTES.map(P => `<div class="card"><div class="tags"><span class="tag t-warn">por conectar</span></div><div class="t">${esc(P.nombre)}</div><div class="s">Darle acceso a un repo nuevo es lo único que GitHub y Claude exigen que apruebes tú, una vez. Abre la Sede y escribe «conecta»: ella hace todo lo demás.</div><div class="btns"><a class="b p" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a></div></div>`).join('')}
     <details class="acc" id="add-acc"><summary><span>＋ Agregar proyecto</span><span class="chev">›</span></summary><div class="acc-in">
     <div id="mis-repos">${token ? '' : '<p class="dim">Activa tu llave en ⚙ para ver tus repos.</p>'}</div>
     <details class="acc"><summary><span>Otro repo, por link</span><span class="chev">›</span></summary><div class="acc-in">
@@ -539,7 +539,7 @@ document.addEventListener('click', async e => {
   const {act: a, repo, n} = b.dataset, R = REPOS.find(r => r.name === repo);
   if (needToken()) return;
   const cerrar = ok => { if (ok && $('sheet').open) $('sheet').close(); };
-  if (a === 'activar' && confirm(`¿Poner al equipo a trabajar en ${R.nombre}?`)) { if (await act(() => setActive(repo), `El equipo trabaja ahora en ${R.nombre}.`, 'Cambiando…')) { if (!R.despierto) view({title: 'Último paso', body: `<p>Los turnos de ${esc(R.nombre)} están apagados para ahorrar cuota. Pídele a la Sede: <b>«Enciende los turnos de ${esc(R.nombre)}»</b>.</p><a class="b p full" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a>`}); else cerrar(true); } }
+  if (a === 'activar' && confirm(`¿Poner al equipo a trabajar en ${R.nombre}?`)) { if (await act(() => setActive(repo), `El equipo trabaja ahora en ${R.nombre}.${R.auto ? ' Arranca solo en la próxima ronda (máx. 3 h).' : ''}`, 'Cambiando…')) { if (!R.despierto) view({title: 'Último paso', body: `<p>Los turnos de ${esc(R.nombre)} están apagados para ahorrar cuota. Pídele a la Sede: <b>«Enciende los turnos de ${esc(R.nombre)}»</b>.</p><a class="b p full" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a>`}); else cerrar(true); } }
   if (a === 'fusionar' && confirm(`¿Fusionar este cambio?` + (R.despliega ? ' Se despliega a producción.' : ''))) cerrar(await act(() => gh(`${repo}/pulls/${n}/merge`, {method: 'PUT', body: {merge_method: 'squash'}}), `Fusionado${R.despliega ? ' y desplegando' : ''}.`, 'Fusionando…'));
   if (a === 'aprobar') cerrar(await act(() => gh(`${repo}/issues/${n}/labels`, {method: 'POST', body: {labels: ['fabrica:aprobada']}}), 'Aprobada. Itachi la planifica.', 'Aprobando…'));
   if (a === 'rechazar' && confirm('¿Rechazar esta propuesta?')) cerrar(await act(() => gh(`${repo}/issues/${n}`, {method: 'PATCH', body: {state: 'closed', state_reason: 'not_planned'}}), 'Rechazada.', 'Rechazando…'));
