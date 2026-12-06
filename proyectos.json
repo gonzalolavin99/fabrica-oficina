@@ -69,6 +69,14 @@
       "estado": "pendiente",
       "revisor": "Opus",
       "despliega": false
+    },
+    {
+      "repo": "faro",
+      "nombre": "Faro",
+      "color": "#2f9e5b",
+      "estado": "pendiente",
+      "revisor": "Opus",
+      "despliega": false
     }
   ]
 }
