@@ -64,6 +64,9 @@ Gonzalo lo agrega desde la oficina y queda `estado: "pendiente"` en `proyectos.j
 ### Cambiar el proyecto activo
 La oficina mueve la etiqueta `fabrica:activo` del issue #4. Las tareas del proyecto en pausa deben **apagarse** (`update_trigger enabled:false`) y las del activo **encenderse**. Actualiza `turnos_encendidos` en `proyectos.json`.
 
+### Reglas aprobadas (propuestas «Manual: …»)
+Gonzalo nunca edita el manual a mano. Si aprueba una propuesta «Manual: …», Itachi agrega la línea al issue «Fábrica · Reglas aprobadas» (`fabrica:reglas`, #70 en hierro-y-ceniza) y la cierra. Rige desde ese momento. **Al renovar la sede (cada semana):** pasa esas líneas a la plantilla `docs/manual-agentes.md`, publica el manual y deja el issue vacío (solo con su encabezado).
+
 ### Despertar al equipo ya
 `send_message` a la sede del proyecto con «TURNO FLUJO ahora…» y qué atender.
 

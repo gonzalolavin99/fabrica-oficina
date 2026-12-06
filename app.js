@@ -149,12 +149,13 @@ async function load() {
         if (rev && !pcs.slice(0, ri).some(c => isMine(c) && /^\s*🤖\s*Dev:/.test(c.body || ''))) p.veredicto = ((rev.body.match(/VEREDICTO:\s*([A-ZÁÉÍÓÚÑ ]+)/) || [])[1] || '').trim();
         try { const full = await gh(`${R.name}/pulls/${p.n}`); p.conflicto = full.mergeable_state === 'dirty'; } catch (e) {}
       }
-      const slim = i => ({n: i.number, title: i.title, created: i.created_at, at: i.updated_at, prio: prioOf(i), comments: i.comments, body: (i.body || '').slice(0, 2500), ultimo: i._ultimo || null});
+      const slim = i => ({n: i.number, title: i.title, created: i.created_at, at: i.updated_at, prio: prioOf(i), comments: i.comments, body: (i.body || '').slice(0, 2500), ultimo: i._ultimo || null, lastAt: i._lastAt || null});
       let porResponder = 0;
       for (const i of fab.filter(i => has(i, 'idea') || ((has(i, 'propuesta') || has(i, 'aprobada')) && !has(i, 'en-curso')))) {
         if (!i.comments) { if (has(i, 'idea')) { porResponder++; i._ultimo = 'tu'; } continue; }
         if (!token) continue;
         const cs = await gh(`${R.name}/issues/${i.number}/comments?per_page=100`), last = cs[cs.length - 1];
+        if (last) i._lastAt = last.created_at;
         if (last && isMine(last) && !isAgent(last)) { porResponder++; i._ultimo = 'tu'; } else if (last) i._ultimo = has(i, 'aprobada') && !has(i, 'planificada') && !has(i, 'planificando') && !/Plan de implementaci/i.test(last.body || '') ? 'pregunta' : 'equipo';
       }
       state.repos[R.name] = {
@@ -273,7 +274,7 @@ function render() {
     const dx = state.repos[Rx.name]; if (!dx) continue;
     for (const p of dx.prs) if (p.veredicto && !/DEVOLVER/.test(p.veredicto) && !p.conflicto) rows.push({R: Rx, p, tipo: 'pr'});
     for (const p of dx.props) rows.push({R: Rx, p, tipo: 'prop'});
-    for (const p of dx.ideas) if (p.ultimo === 'equipo') rows.push({R: Rx, p, tipo: 'idea'});
+    for (const p of dx.ideas) if (p.ultimo === 'equipo' && !visto(Rx.name, p)) rows.push({R: Rx, p, tipo: 'idea'});
     for (const p of dx.queue) if (p.ultimo === 'pregunta') rows.push({R: Rx, p, tipo: 'pregunta'});
   }
   const f = filters.tipo || 'todo';
@@ -352,6 +353,9 @@ async function metricas() {
       ${pend.length ? '<div class="card">' + pend.map(x => `<div class="li"><span class="n">#${x.n}</span><span>${esc(corta(x.t, 140))}</span></div>`).join('') + '</div>' : ''}`;
   } catch (e) { metricasDe = null; box.innerHTML = `<div class="vacio">${esc(e.message)}</div>`; }
 }
+// Una respuesta de Itachi que ya abriste deja de aparecer en «Te toca» (se guarda en este dispositivo).
+const visto = (repo, p) => { const v = store.get('fabrica-visto', {})[repo + '/' + p.n]; return !!(v && p.lastAt && new Date(v) >= new Date(p.lastAt)); };
+function marcarVisto(repo, n) { const v = store.get('fabrica-visto', {}); v[repo + '/' + n] = new Date().toISOString(); store.set('fabrica-visto', v); }
 function chime() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.setValueAtTime(1320, c.currentTime + .09); g.gain.setValueAtTime(.06, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .25); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .26); } catch (e) {} }
 
 // ---------- vistas (pantalla completa en el celu) ----------
@@ -374,6 +378,7 @@ async function datos(repo, n, pr) {
 function rolDe(c) { if (!isAgent(c)) return null; const m = (c.body || '').match(/^\s*🤖\s*([^:\n]{1,40}):/); return (m && PUESTO_A_ROL[m[1].trim().toLowerCase().split(/[\s·,]/)[0]]) || 'consejero'; }
 
 async function openTask(repo, n, kind) {
+  marcarVisto(repo, n);
   const R = REPOS.find(r => r.name === repo), pr = kind === 'pr'; cargando();
   try {
     const {it, cs, files} = await datos(repo, n, pr);
@@ -391,11 +396,11 @@ async function openTask(repo, n, kind) {
     const prSt = pr ? (dOf(R).prs.find(x => x.n === +n) || {}) : {};
     const foot = pr && (prSt.conflicto || prSt.draft || /DEVOLVER/.test(prSt.veredicto || '')) ? `<div class="ok-msg" style="flex:1;margin:0">${prSt.conflicto ? 'Choca con otro cambio ya fusionado: Sasuke lo ajusta y vuelve a pasar por Madara.' : prSt.draft ? 'Sasuke todavía lo está probando.' : 'Madara lo devolvió: se está corrigiendo.'}</div>` : pr ? `<button class="b p" data-act="fusionar" data-repo="${repo}" data-n="${n}">${R.despliega ? 'Fusionar y desplegar' : 'Fusionar'}</button><button class="b" data-chat="${repo}/${n}/pr">Preguntar</button>`
       : isProp ? `<button class="b p" data-act="aprobar" data-repo="${repo}" data-n="${n}">Aprobar</button><button class="b" data-chat="${repo}/${n}">Preguntar</button><button class="b g" data-act="rechazar" data-repo="${repo}" data-n="${n}">Rechazar</button>`
-      : `<button class="b" data-chat="${repo}/${n}${pr ? '/pr' : ''}">💬 Chat (solo si quieres cambiar algo)</button>${isIdea ? `<button class="b g" data-act="cerrar" data-repo="${repo}" data-n="${n}">Cerrar idea</button>` : ''}`;
+      : `<button class="b ${fase && /espera tu respuesta/.test(fase.q) ? 'p' : ''}" data-chat="${repo}/${n}${pr ? '/pr' : ''}">${fase && /espera tu respuesta/.test(fase.q) ? '💬 Responder a Itachi' : '💬 Chat (solo si quieres cambiar algo)'}</button>${isIdea ? `<button class="b g" data-act="cerrar" data-repo="${repo}" data-n="${n}">Cerrar idea</button>` : ''}`;
     view({title: '', right: prio ? `<span class="tag ${prio}">${prio.toUpperCase()}</span>` : '', body: `
       <div class="tags">${ti.paso ? `<span class="tag">${ti.paso}</span>` : ''}<span class="tag">${pr ? 'Cambio listo' : isIdea ? 'Idea' : isProp ? 'Propuesta' : 'En la cadena'}</span><span class="tag">#${n} · ${ago(it.created_at)}</span></div>
       <h3 class="v-h">${esc(ti.t)}</h3>
-      ${fase ? `<div class="card">${pasos(fase.f)}<div class="s">${esc(fase.q)}</div>${fase.f < 4 ? '<div class="ok-msg">✓ No tienes que hacer nada: avanza solo. Usa el chat solo si quieres cambiar algo.</div>' : ''}</div>` : ''}
+      ${fase ? `<div class="card">${pasos(fase.f)}<div class="s">${esc(fase.q)}</div>${fase.f < 4 ? (/espera tu respuesta/.test(fase.q) ? '<div class="ok-msg warn">Itachi necesita una decisión tuya antes de seguir. Responde en el chat (basta una letra).</div>' : '<div class="ok-msg">✓ No tienes que hacer nada: avanza solo. Usa el chat solo si quieres cambiar algo.</div>') : ''}</div>` : ''}
       <h2>En corto</h2>${corto}${quien}
       ${diff}
       ${plan ? acordeon('🗺', 'Plan de Itachi', md(plan.body)) : ''}
@@ -404,6 +409,7 @@ async function openTask(repo, n, kind) {
   } catch (e) { view({body: `<div class="vacio">${esc(e.message)}</div>`}); }
 }
 async function openChat(repo, n, kind) {
+  marcarVisto(repo, n);
   const R = REPOS.find(r => r.name === repo), pr = kind === 'pr'; cargando();
   try {
     const {it, cs} = cache[repo + n] || await datos(repo, n, pr);
@@ -552,3 +558,4 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
 $('metricas').addEventListener('toggle', () => { if ($('metricas').open) metricas(); });
+$('sheet').addEventListener('close', () => render());
