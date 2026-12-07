@@ -69,6 +69,9 @@ La oficina mueve la etiqueta `fabrica:activo` del issue #4. Las tareas del proye
 ### Reglas aprobadas (propuestas «Manual: …»)
 Gonzalo nunca edita el manual a mano. Si aprueba una propuesta «Manual: …», Itachi agrega la línea al issue «Fábrica · Reglas aprobadas» (`fabrica:reglas`, #70 en hierro-y-ceniza) y la cierra. Rige desde ese momento. **Al renovar la sede (cada semana):** pasa esas líneas a la plantilla `docs/manual-agentes.md`, publica el manual y deja el issue vacío (solo con su encabezado).
 
+### Detener y reanudar toda la fábrica
+El botón rojo de la oficina pone `fabrica:detenida` en el #4 de todos los repos. Cada sede, al despertar, apaga sus 4 tareas y no lanza nada (regla «FÁBRICA DETENIDA» del manual). El botón verde la quita, pero las tareas siguen apagadas: cuando Gonzalo escriba **«reanuda»**, quita la etiqueta si queda alguna y enciende las tareas: el proyecto activo con su Flujo cada hora y sus otras 3 encendidas; los en pausa solo con el Flujo cada 3 h. Si Gonzalo pide detener por aquí, apaga tú todas las tareas con `update_trigger` y pon la etiqueta.
+
 ### Despertar al equipo ya
 `send_message` a la sede del proyecto con «TURNO FLUJO ahora…» y qué atender.
 

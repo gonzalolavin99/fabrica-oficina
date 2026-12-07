@@ -160,7 +160,7 @@ async function load() {
       }
       state.repos[R.name] = {
         porResponder,
-        activo: !!(man && has(man, 'activo')), manualN: man ? man.number : null, bitN: bit ? bit.number : null, dossierN: dos ? dos.number : null,
+        activo: !!(man && has(man, 'activo')), detenida: !!(man && has(man, 'detenida')), manualN: man ? man.number : null, bitN: bit ? bit.number : null, dossierN: dos ? dos.number : null,
         props: fab.filter(i => has(i, 'propuesta') && !has(i, 'aprobada')).map(slim),
         queue: fab.filter(i => has(i, 'aprobada') && !has(i, 'planificada') && !has(i, 'en-curso')).map(slim),
         planned: fab.filter(i => has(i, 'planificada') && !has(i, 'en-curso')).map(slim),
@@ -281,6 +281,10 @@ function render() {
   const shown = rows.filter(r => f === 'todo' || (r.tipo === 'pregunta' ? 'idea' : r.tipo) === f).sort((x, y) => new Date(x.p.created) - new Date(y.p.created));
   const work = T.filter(a => a.s === 'work');
   const enMarcha = R ? d.running.length + d.planned.length + d.queue.length + d.prs.filter(p => !p.veredicto).length + d.planificando.length : 0;
+  const det = REPOS.some(Rx => (state.repos[Rx.name] || {}).detenida);
+  $('parar').innerHTML = !state.fetchedAt ? '' : det
+    ? `<div class="card stop-on"><b>⏸ La fábrica está detenida</b><p class="dim">Nadie trabaja ni gasta. Lo que estaba en curso terminó su ronda.</p><button class="b ok full" data-stop="reanudar">▶ Reanudar la fábrica</button></div>`
+    : `<button class="b stop full" data-stop="detener">⏹ Detener toda la fábrica</button>`;
   $('resumen').innerHTML = `<div><b>${rows.length}</b><span>para decidir</span></div><div><b>${enMarcha}</b><span>en marcha</span></div><div><b class="${work.length ? 'c-work' : 'c-free'}">●</b><span>${work.length ? work.length + ' trabajando' : 'equipo libre'}</span></div>`;
   $('filtros').innerHTML = [['todo', 'Todo'], ['prop', 'Propuestas'], ['pr', 'Para fusionar'], ['idea', 'Ideas']].map(([k, t]) => `<button class="chipb ${f === k ? 'on' : ''}" data-filtro="${k}">${t}</button>`).join('');
   $('inbox').innerHTML = shown.map(card).join('') || `<div class="vacio">${rows.length ? 'Nada con este filtro.' : '✓ Nada pendiente. El equipo no te necesita ahora.'}</div>`;
@@ -535,6 +539,16 @@ document.addEventListener('click', async e => {
   const st = e.target.closest('[data-setstyle]'); if (st) { document.body.dataset.style = st.dataset.setstyle; store.set('fabrica-style', st.dataset.setstyle); Scene.setTheme(st.dataset.setstyle); render(); return openSettings(); }
   const tb = e.target.closest('[data-tab]');
   if (tb) { document.querySelectorAll('.tab').forEach(s => { s.hidden = s.id !== 'tab-' + tb.dataset.tab; }); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === tb)); window.scrollTo(0, 0); return; }
+  const sp = e.target.closest('[data-stop]'); if (sp) { if (needToken()) return;
+    const det = sp.dataset.stop === 'detener';
+    if (det && !confirm('¿Detener toda la fábrica? El trabajo en curso termina su ronda y después nadie más trabaja ni gasta, hasta que la reanudes.')) return;
+    if (!det && !confirm('¿Reanudar la fábrica?')) return;
+    const ok = await act(async () => { for (const Rx of REPOS) { const dx = state.repos[Rx.name]; if (!dx || !dx.manualN) continue;
+        if (det) await gh(`${Rx.name}/issues/${dx.manualN}/labels`, {method: 'POST', body: {labels: ['fabrica:detenida']}});
+        else await gh(`${Rx.name}/issues/${dx.manualN}/labels/${encodeURIComponent('fabrica:detenida')}`, {method: 'DELETE', ok404: true}); } },
+      det ? 'Fábrica detenida. Los equipos se apagan al terminar su ronda.' : 'Fábrica reanudada.', det ? 'Deteniendo…' : 'Reanudando…');
+    if (ok && !det) view({title: 'Último paso', body: `<p>Para que los equipos vuelvan a despertar solos, escríbele a la Sede: <b>«reanuda»</b>. Ella enciende los horarios.</p><a class="b p full" href="https://claude.ai/code/${REG.sede}" target="_blank" rel="noopener">Abrir la Sede</a>`});
+    return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const {act: a, repo, n} = b.dataset, R = REPOS.find(r => r.name === repo);
   if (needToken()) return;
